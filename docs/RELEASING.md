@@ -28,6 +28,17 @@ The `Release` workflow then:
 - uploads the zip to the Chrome Web Store as a **draft** (once secrets are set).
   You still click **Submit for review** in the dashboard.
 
+## Test builds are never released
+
+Hand-testing uses a marked copy, `dist-test/` (amber dot on the toolbar icon,
+"(TEST)" in the name), made from `dist/` by
+`.claude/skills/verify-streamline-player/scripts/make-test-build.py`.
+It is git-ignored, so CI never sees it, and `npm run package` zips `dist/` only.
+For the one manual slip left, zipping the wrong folder for the Web Store
+dashboard: `npm run verify` (part of `release:check`) fails any build whose
+manifest name contains "(TEST)" or that contains `TEST-BUILD.txt`. Always upload
+the zip from `npm run package`, never a hand-made one.
+
 ## Trusted testers (pre-release)
 
 Before the first public rollout of a user-facing release, publish it to

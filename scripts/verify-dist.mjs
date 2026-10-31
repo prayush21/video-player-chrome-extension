@@ -5,7 +5,9 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
-const DIST = "dist";
+// VERIFY_DIST lets the checks run against another folder (used to prove the
+// test-build guard below); a release always checks dist/.
+const DIST = process.env.VERIFY_DIST || "dist";
 const PERMISSIONS_LOCK = "scripts/permissions.lock.json";
 const MAX_ZIP_MB = 10;
 
@@ -30,6 +32,18 @@ if (manifest.version !== pkg.version) {
     `manifest version (${manifest.version}) != package.json version (${pkg.version}). ` +
       "Bump with `npm version <patch|minor|major>` so they stay in sync.",
   );
+}
+
+// --- never ship a test build -----------------------------------------------
+// The marked test copy used for hand-testing (dist-test/, made by
+// .claude/skills/verify-streamline-player/scripts/make-test-build.py) has
+// "(TEST)" in its name and a TEST-BUILD.txt file. If either reaches dist/ or a
+// zip, the release check stops here.
+for (const [field, value] of [
+  ["name", manifest.name],
+  ["action.default_title", manifest.action?.default_title],
+]) {
+  if (/\(TEST\)/i.test(value || "")) fail(`this is a test build: manifest ${field} is "${value}"`);
 }
 
 // --- every file the manifest references must exist ---------------------------
@@ -90,6 +104,7 @@ const walk = (dir) => {
     if (stat.isDirectory()) walk(full);
     else {
       totalBytes += stat.size;
+      if (name === "TEST-BUILD.txt") fail("this is a test build: TEST-BUILD.txt is present");
       if (name === ".DS_Store" || name.endsWith(".map") || name.startsWith(".env")) {
         fail(`should not ship: ${path.relative(DIST, full)}`);
       }
