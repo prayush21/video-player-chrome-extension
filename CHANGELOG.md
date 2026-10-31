@@ -4,6 +4,21 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Right-click a link to a YouTube video, such as a thumbnail, and choose "Add to My List". You no longer have to open the video first. It is the only item the extension adds to the menu, so Chrome shows it directly instead of in a submenu.
+- Right-click a video on any site and choose "Add to My List". It appears in My List as a "Web" video and plays like the others.
+
+### Changed
+- Clicking the toolbar icon now pauses the video playing on the page, so it doesn't keep playing underneath the player.
+
+### Removed
+- The "Play with Streamline Player" right-click item. Click the toolbar icon to play a video on the page.
+
+### Fixed
+- The My List button is readable again on YouTube and X when the site is in light theme.
+
 ## [1.5.0] - 2026-10-29
 
 Includes everything from 1.4.0, which was never released to users.

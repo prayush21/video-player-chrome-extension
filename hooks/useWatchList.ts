@@ -16,11 +16,12 @@ import {
   migrateWatchList,
 } from "../utils/storageMigration";
 
-export type Platform = "x" | "youtube" | "local";
+export type Platform = "x" | "youtube" | "web" | "local";
 
 export const PLATFORM_LABELS: Record<Platform, string> = {
   x: "X",
   youtube: "YouTube",
+  web: "Web",
   local: "On this device",
 };
 

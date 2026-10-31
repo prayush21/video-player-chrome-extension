@@ -201,3 +201,31 @@ describe("migrateWatchList", () => {
     expect(r.schemaVersion).toBe(3);
   });
 });
+
+describe("platform 'web' (saved from the right-click menu)", () => {
+  const web = {
+    id: "web:https://cdn.test/a.mp4",
+    platform: "web",
+    sourceUrl: "https://site.test/page",
+    mp4: "https://cdn.test/a.mp4",
+    title: "A page",
+    author: "site.test",
+    authorName: "site.test",
+    poster: null,
+    durationMs: null,
+    savedAt: 1,
+    watchedAt: null,
+  };
+
+  it("passes through unchanged and is not rewritten", () => {
+    const result = migrateWatchList(clone([web]), CURRENT_SCHEMA_VERSION);
+    expect(result.items).toEqual([web]);
+    expect(result.changed).toBe(false);
+  });
+
+  it("sits next to older entries without disturbing them", () => {
+    const result = migrateWatchList(clone([web, ...V140_STORED]), CURRENT_SCHEMA_VERSION);
+    expect(result.items[0]).toEqual(web);
+    expect(result.items.slice(1).every((i) => i.platform === "x")).toBe(true);
+  });
+});
