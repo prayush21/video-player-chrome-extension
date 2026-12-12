@@ -224,7 +224,8 @@ describe("background.js resolvers", () => {
       fetched.push(url);
       return { ok: false, status: 500 };
     });
-    const item = { id: "yt:abc", platform: "youtube", youtubeId: "abc" };
+    // Title and channel given, so nothing is looked up for the details either.
+    const item = { id: "yt:abc", platform: "youtube", youtubeId: "abc", title: "T", author: "A" };
     expect(bg.context.isPlayable(item)).toBe(true);
     await bg.sendMessage({ type: "nlvp:toggle", item });
     expect(fetched).toEqual([]);
@@ -615,6 +616,32 @@ describe("background.js resolvers", () => {
       });
       expect(res).toEqual({ saved: false });
       expect(bg.store.watchlist).toEqual([]);
+    });
+
+    it("fills in the title and channel of a video saved from YouTube's three-dot menu without them", async () => {
+      bg = loadBackground(oembed);
+      const res: any = await bg.sendMessage({
+        type: "nlvp:toggle",
+        item: { id: `yt:${YT}`, platform: "youtube", youtubeId: YT, title: null, author: "" },
+      });
+      expect(res).toEqual({ saved: true });
+      await new Promise((r) => setTimeout(r, 10));
+      expect((bg.store.watchlist as any[])[0]).toMatchObject({
+        id: `yt:${YT}`,
+        title: "Thumbnail Title",
+        author: "Some Channel",
+        authorName: "Some Channel",
+      });
+    });
+
+    it("keeps the title and channel the menu already read", async () => {
+      bg = loadBackground(oembed);
+      await bg.sendMessage({
+        type: "nlvp:toggle",
+        item: { id: `yt:${YT}`, platform: "youtube", youtubeId: YT, title: "From the tile", author: "Tile Channel", authorName: "Tile Channel" },
+      });
+      await new Promise((r) => setTimeout(r, 10));
+      expect((bg.store.watchlist as any[])[0]).toMatchObject({ title: "From the tile", author: "Tile Channel" });
     });
   });
 });

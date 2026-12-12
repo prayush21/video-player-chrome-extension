@@ -378,6 +378,16 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (!isPlayable(entry)) {
         resolveItem(entry).then((resolved) => updateItem(entry.id, resolved));
       }
+      // Saved from a YouTube menu whose tile didn't show a title or channel.
+      if (entry.youtubeId && (!entry.title || !entry.author)) {
+        fetchYouTubeDetails(entry.youtubeId).then(({ title, author }) =>
+          updateItem(entry.id, {
+            title: entry.title || title,
+            author: entry.author || author,
+            authorName: entry.authorName || author,
+          }),
+        );
+      }
       return { saved: true };
     }
 

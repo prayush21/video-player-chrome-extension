@@ -87,16 +87,13 @@
     toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
   };
 
-  const onClick = async (event, adapter, post, btn) => {
-    event.preventDefault();
-    event.stopPropagation();
-    btn.disabled = true;
+  // Saves the item, or removes it if it is already saved, and says which.
+  const toggleItem = async (platform, item) => {
     try {
-      const item = await adapter.buildItem(post);
       if (!item) return toast("Couldn't read this video.");
       const res = await chrome.runtime.sendMessage({
         type: "nlvp:toggle",
-        item: { platform: adapter.platform, ...item },
+        item: { platform, ...item },
       });
       if (!res) throw new Error("No response from the extension.");
       if (res.error) throw new Error(res.error);
@@ -111,6 +108,18 @@
           ? "Extension was updated. Refresh the page to keep saving."
           : `Couldn't save: ${msg}`,
       );
+    }
+  };
+
+  const onClick = async (event, adapter, post, btn) => {
+    event.preventDefault();
+    event.stopPropagation();
+    btn.disabled = true;
+    try {
+      await toggleItem(adapter.platform, await adapter.buildItem(post));
+    } catch (err) {
+      console.warn("My List:", err);
+      toast("Couldn't read this video.");
     } finally {
       btn.disabled = false;
     }
@@ -216,6 +225,9 @@
   window.NLVP = {
     textOf,
     toast,
+    icon,
+    toggleItem,
+    isSaved: (id) => savedIds.has(id),
     register(adapter) {
       adapters.push(adapter);
       boot();

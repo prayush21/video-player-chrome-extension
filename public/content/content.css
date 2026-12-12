@@ -106,3 +106,41 @@
   opacity: 1;
   transform: translate(-50%, 0);
 }
+
+/* "Save to My List" in YouTube's three-dot menu. It normally wears YouTube's
+   own classes (content/youtube.js); these rules only apply when it couldn't
+   borrow them, using YouTube's theme variables so light and dark both work. */
+.nlvp-yt-menu-item .nlvp-yt-menu-wrap,
+.nlvp-yt-menu-item-standalone > div {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 2px 16px;
+  cursor: pointer;
+  color: var(--yt-spec-text-primary, #0f0f0f);
+  font: 400 14px/20px Roboto, Arial, sans-serif;
+}
+.nlvp-yt-menu-item .nlvp-yt-menu-wrap:hover,
+.nlvp-yt-menu-item-standalone > div:hover {
+  background: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.1));
+}
+.nlvp-yt-menu-item .nlvp-yt-menu-main {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+.nlvp-yt-menu-item .nlvp-yt-menu-lead {
+  display: flex;
+  margin-right: 12px;
+}
+.nlvp-yt-menu-item .nlvp-yt-menu-button {
+  all: unset;
+  flex: 1;
+  cursor: pointer;
+}
+.nlvp-yt-menu-item svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+  fill: currentColor;
+}
