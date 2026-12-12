@@ -41,13 +41,36 @@
   const textOf = (el) =>
     (el ? el.innerText || el.textContent || "" : "").trim();
 
+  // The host sites pick their own theme (YouTube/X settings, not always the OS),
+  // so read it off the page: dark when the nearest opaque background behind the
+  // button is dark. content.css keys the button colors off data-nlvp-theme.
+  const luminance = (r, g, b) =>
+    [r, g, b]
+      .map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+
+  const pageIsDark = (el) => {
+    for (let node = el; node; node = node.parentElement) {
+      const m = getComputedStyle(node).backgroundColor.match(/[\d.]+/g);
+      if (m && (m.length < 4 || Number(m[3]) === 1)) {
+        return luminance(+m[0], +m[1], +m[2]) < 0.4;
+      }
+    }
+    return false; // nothing opaque: the browser paints white
+  };
+
+  const applyTheme = (btn) => {
+    const theme = pageIsDark(btn.parentElement || btn) ? "dark" : "light";
+    if (btn.dataset.nlvpTheme !== theme) btn.dataset.nlvpTheme = theme;
+  };
+
   const paint = (btn, saved) => {
     const label = document.createElement("span");
     label.textContent = saved ? "In My List" : "My List";
     btn.replaceChildren(icon(saved ? "saved" : "add"), label);
     btn.classList.toggle("is-saved", saved);
     btn.setAttribute("aria-pressed", String(saved));
-    btn.title = saved ? "Remove from My List" : "Save to My List";
+    btn.title = saved ? "Remove from My List" : "Add to My List";
   };
 
   let toastTimer = null;
@@ -64,16 +87,13 @@
     toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
   };
 
-  const onClick = async (event, adapter, post, btn) => {
-    event.preventDefault();
-    event.stopPropagation();
-    btn.disabled = true;
+  // Saves the item, or removes it if it is already saved, and says which.
+  const toggleItem = async (platform, item) => {
     try {
-      const item = await adapter.buildItem(post);
       if (!item) return toast("Couldn't read this video.");
       const res = await chrome.runtime.sendMessage({
         type: "nlvp:toggle",
-        item: { platform: adapter.platform, ...item },
+        item: { platform, ...item },
       });
       if (!res) throw new Error("No response from the extension.");
       if (res.error) throw new Error(res.error);
@@ -88,6 +108,18 @@
           ? "Extension was updated. Refresh the page to keep saving."
           : `Couldn't save: ${msg}`,
       );
+    }
+  };
+
+  const onClick = async (event, adapter, post, btn) => {
+    event.preventDefault();
+    event.stopPropagation();
+    btn.disabled = true;
+    try {
+      await toggleItem(adapter.platform, await adapter.buildItem(post));
+    } catch (err) {
+      console.warn("My List:", err);
+      toast("Couldn't read this video.");
     } finally {
       btn.disabled = false;
     }
@@ -107,6 +139,7 @@
       if (!adapter.mount(post, btn)) return;
       post.__nlvpBtn = btn;
     }
+    applyTheme(btn);
     const key = ids.join(",");
     if (btn.dataset.ids !== key || !btn.firstChild) {
       btn.dataset.ids = key;
@@ -170,6 +203,20 @@
       childList: true,
       subtree: true,
     });
+    // Theme switches change attributes on <html>/<body>, not the node tree.
+    let themeScheduled = false;
+    const rethemeAll = () => {
+      themeScheduled = false;
+      document.querySelectorAll(`.${BTN_CLASS}`).forEach(applyTheme);
+    };
+    const themeObserver = new MutationObserver(() => {
+      if (themeScheduled) return;
+      themeScheduled = true;
+      requestAnimationFrame(rethemeAll);
+    });
+    const themeOpts = { attributes: true, attributeFilter: ["dark", "class", "style", "data-theme"] };
+    themeObserver.observe(document.documentElement, themeOpts);
+    if (document.body) themeObserver.observe(document.body, themeOpts);
     // Navigations inside single-page apps don't always add nodes.
     window.addEventListener("yt-navigate-finish", scheduleScan);
     window.addEventListener("popstate", scheduleScan);
@@ -178,6 +225,9 @@
   window.NLVP = {
     textOf,
     toast,
+    icon,
+    toggleItem,
+    isSaved: (id) => savedIds.has(id),
     register(adapter) {
       adapters.push(adapter);
       boot();

@@ -23,6 +23,11 @@
   fill: currentColor;
 }
 
+/* X's own secondary-text gray on its light theme (the base gray is its dark one) */
+.nlvp-x[data-nlvp-theme="light"] {
+  color: rgb(83, 100, 113);
+}
+
 .nlvp-save-btn:hover {
   color: #e50914;
   background-color: rgba(229, 9, 20, 0.1);
@@ -43,14 +48,28 @@
   }
 }
 
-/* YouTube: the grey pills next to Like / Share */
+/* YouTube: the grey pills next to Like / Share. YouTube's own --yt-spec-*
+   variables win when present; the fallbacks follow the page theme that
+   common.js reads into data-nlvp-theme, not the OS setting. */
+.nlvp-youtube {
+  --nlvp-fg: #f1f1f1;
+  --nlvp-bg: rgba(255, 255, 255, 0.1);
+  --nlvp-bg-hover: rgba(255, 255, 255, 0.2);
+  --nlvp-saved: #e50914;
+}
+.nlvp-youtube[data-nlvp-theme="light"] {
+  --nlvp-fg: #0f0f0f;
+  --nlvp-bg: rgba(0, 0, 0, 0.05);
+  --nlvp-bg-hover: rgba(0, 0, 0, 0.1);
+  --nlvp-saved: #c8000f;
+}
 .nlvp-youtube {
   height: 36px;
   padding: 0 16px;
   margin-left: 8px;
   gap: 6px;
-  background: var(--yt-spec-badge-chip-background, rgba(255, 255, 255, 0.1));
-  color: var(--yt-spec-text-primary, #f1f1f1);
+  background: var(--yt-spec-badge-chip-background, var(--nlvp-bg));
+  color: var(--yt-spec-text-primary, var(--nlvp-fg));
   font: 500 14px/36px Roboto, Arial, sans-serif;
 }
 .nlvp-youtube svg {
@@ -58,11 +77,11 @@
   height: 22px;
 }
 .nlvp-youtube:hover {
-  background: var(--yt-spec-10-percent-layer, rgba(255, 255, 255, 0.2));
-  color: var(--yt-spec-text-primary, #f1f1f1);
+  background: var(--yt-spec-10-percent-layer, var(--nlvp-bg-hover));
+  color: var(--yt-spec-text-primary, var(--nlvp-fg));
 }
 .nlvp-youtube.is-saved {
-  color: #e50914;
+  color: var(--nlvp-saved);
 }
 
 #nlvp-toast {
@@ -86,4 +105,42 @@
 #nlvp-toast.show {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* "Add to My List" in YouTube's three-dot menu. It normally wears YouTube's
+   own classes (content/youtube.js); these rules only apply when it couldn't
+   borrow them, using YouTube's theme variables so light and dark both work. */
+.nlvp-yt-menu-item .nlvp-yt-menu-wrap,
+.nlvp-yt-menu-item-standalone > div {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 2px 16px;
+  cursor: pointer;
+  color: var(--yt-spec-text-primary, #0f0f0f);
+  font: 400 14px/20px Roboto, Arial, sans-serif;
+}
+.nlvp-yt-menu-item .nlvp-yt-menu-wrap:hover,
+.nlvp-yt-menu-item-standalone > div:hover {
+  background: var(--yt-spec-10-percent-layer, rgba(0, 0, 0, 0.1));
+}
+.nlvp-yt-menu-item .nlvp-yt-menu-main {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+.nlvp-yt-menu-item .nlvp-yt-menu-lead {
+  display: flex;
+  margin-right: 12px;
+}
+.nlvp-yt-menu-item .nlvp-yt-menu-button {
+  all: unset;
+  flex: 1;
+  cursor: pointer;
+}
+.nlvp-yt-menu-item svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+  fill: currentColor;
 }

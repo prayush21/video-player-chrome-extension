@@ -16,7 +16,7 @@ A high-fidelity video player Chrome extension with a sleek Netflix-inspired UI. 
   - Fullscreen support
   - Progress bar with seek functionality
 - **My List for X and YouTube**: Save videos while you browse and binge them back to back
-- **Context Menu Integration**: Right-click on videos or links to open in Streamline Player
+- **Context Menu Integration**: Right-click a YouTube link (a thumbnail, a search result) or any web video and choose "Add to My List"
 
 ## 🚀 Installation
 
@@ -48,11 +48,14 @@ A high-fidelity video player Chrome extension with a sleek Netflix-inspired UI. 
 - If on a page with video, it will be detected automatically
 - Otherwise, manually enter a video URL or upload a local file
 
-### Method 2: Context Menu
+### Method 2: Context Menu (add to My List)
 
-- Right-click on any video, link, or page
-- Select "Play with Streamline Player (Netflix)" or "Play with Streamline Player (Reels)"
-- Video opens in a new tab with the selected player style
+The extension adds one item to the right-click menu, "Add to My List":
+
+- Right-click a link to a YouTube video (a thumbnail, a search result, a link on any site) and choose it. On YouTube and X it only appears on links to YouTube videos.
+- Right-click a video on any other site and choose it. Videos that a site streams in pieces (the player shows a `blob:` source) can't be saved; click the toolbar icon to play them instead.
+
+To play a video straight away, click the extension's toolbar icon. The video playing on the page is paused so the two don't overlap. On YouTube and X, where the page's video can't be handed to the player, it opens the player on My List instead.
 
 ### Keyboard Shortcuts
 

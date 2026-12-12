@@ -8,6 +8,9 @@
 //                      resolveError? }. No `platform` field.
 //   1.5.0  (schema 2)  Adds `platform` ("x" | "youtube" | "local"),
 //                      `sourceUrl`, `youtubeId`, `fileName`, `fileSize`.
+//                      Later in 1.x: "web" (a plain <video> saved from the
+//                      right-click menu: `mp4` is the file, `sourceUrl` the page).
+//                      Additive, so the schema version stays 2.
 //
 // The list stays a bare array so content scripts (public/content/common.js)
 // and an older build after a rollback can still read it. The version lives
@@ -24,7 +27,7 @@ export const WATCHLIST_KEY = "watchlist";
 export const WATCHLIST_SCHEMA_KEY = "watchlistSchemaVersion";
 export const CURRENT_SCHEMA_VERSION = 2;
 
-const KNOWN_PLATFORMS: readonly Platform[] = ["x", "youtube", "local"];
+const KNOWN_PLATFORMS: readonly Platform[] = ["x", "youtube", "web", "local"];
 
 export interface MigrationResult {
   items: WatchListItem[];
