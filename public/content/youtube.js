@@ -103,8 +103,14 @@
   // Our item, shaped like YouTube's list items: same nesting, and each node
   // takes the classes of the matching node in `reference` when there is one.
   const buildMenuItem = (video, reference) => {
+    // State classes (hovered, focused) of the reference item are not copied.
     const classOf = (sel, fallback) =>
-      (reference && reference.querySelector(sel)?.className) || fallback;
+      (reference &&
+        reference
+          .querySelector(sel)
+          ?.className.replace(/\bytListItemViewModel(Hovered|KeyboardFocused)\b/g, "")
+          .trim()) ||
+      fallback;
     const saved = window.NLVP.isSaved(`yt:${video.id}`);
     const label = saved ? "Remove from My List" : "Add to My List";
 
@@ -139,6 +145,16 @@
     main.append(lead, button);
     wrap.appendChild(main);
     host.appendChild(wrap);
+
+    // YouTube shades a hovered item from script (it adds this class to the
+    // row on hover), not with :hover, so do the same. The shade is a theme
+    // variable, so it is right in light and dark.
+    const HOVERED = "ytListItemViewModelHovered";
+    const shade = (on) => () => reference && wrap.classList.toggle(HOVERED, on);
+    host.addEventListener("mouseenter", shade(true));
+    host.addEventListener("mouseleave", shade(false));
+    host.addEventListener("focusin", shade(true));
+    host.addEventListener("focusout", shade(false));
 
     host.addEventListener("click", (event) => {
       event.preventDefault();
