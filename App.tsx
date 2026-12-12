@@ -470,10 +470,17 @@ const App: React.FC = () => {
   const [autoAdvanced, setAutoAdvanced] = useState(false);
   const [notice, setNotice] = useState("");
   const [dragOver, setDragOver] = useState(false);
+  // A YouTube video opened from its page with the toolbar icon (?yt=<id>&t=),
+  // played without being saved to My List.
+  const [directYouTube, setDirectYouTube] = useState<{
+    id: string;
+    start: number;
+  } | null>(null);
   // Opening straight into a video (?src= or ?item=) skips "Who's watching?".
   const [profile, setProfile] = useState<ProfileId | null>(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("item") || params.get("src")) return "curator";
+    if (params.get("item") || params.get("src") || params.get("yt"))
+      return "curator";
     try {
       const saved = sessionStorage.getItem(PROFILE_KEY);
       return PROFILES.some((p) => p.id === saved) ? (saved as ProfileId) : null;
@@ -501,8 +508,15 @@ const App: React.FC = () => {
       setBrandingTheme(brandingThemeParam);
     }
 
+    const ytId = params.get("yt");
     // Only support netflix mode for now
-    if (src && mode === "netflix") {
+    if (ytId && /^[\w-]{11}$/.test(ytId) && mode === "netflix") {
+      const start = Math.max(0, Math.floor(Number(params.get("t")) || 0));
+      setDirectYouTube({ id: ytId, start });
+      setVideoSource(`https://www.youtube.com/watch?v=${ytId}`);
+      setVideoTitle(params.get("title") || "YouTube video");
+      setPlayerMode("netflix");
+    } else if (src && mode === "netflix") {
       setVideoSource(src);
       setPlayerMode("netflix");
       try {
@@ -550,6 +564,7 @@ const App: React.FC = () => {
     }
     setVideoSource(null);
     setVideoTitle("");
+    setDirectYouTube(null);
     setCurrentItemId(null);
     setQueue([]);
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -627,6 +642,7 @@ const App: React.FC = () => {
       setNotice("");
       if (videoSource?.startsWith("blob:")) URL.revokeObjectURL(videoSource);
       setQueue(playQueue.includes(id) ? playQueue : [id, ...playQueue]);
+      setDirectYouTube(null);
       setCurrentItemId(id);
       setVideoTitle(getItemTitle(item));
       setVideoSource(source);
@@ -724,6 +740,19 @@ const App: React.FC = () => {
           onTitleChange={handleListItemTitleChange}
           onNext={nextItemId ? playNext : undefined}
           onFinished={handleListItemFinished}
+        />
+      );
+    }
+
+    if (directYouTube && !currentItem) {
+      return (
+        <YouTubePlayer
+          key={directYouTube.id}
+          videoId={directYouTube.id}
+          start={directYouTube.start}
+          title={videoTitle}
+          onBack={resetVideoSource}
+          onTitleChange={setVideoTitle}
         />
       );
     }

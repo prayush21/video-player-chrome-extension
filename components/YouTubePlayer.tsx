@@ -11,6 +11,8 @@ import useYouTubePlayer from "../hooks/useYouTubePlayer";
 
 interface YouTubePlayerProps {
   videoId: string;
+  // Second to start from, e.g. where the YouTube page was when it was opened here.
+  start?: number;
   title: string;
   onBack: () => void;
   onTitleChange: (title: string) => void;
@@ -24,6 +26,7 @@ const YOUTUBE_FIRST_PLAY_HOLD_MS = 2000;
 
 const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
   videoId,
+  start,
   title,
   onBack,
   onTitleChange,
@@ -59,6 +62,7 @@ const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
     playsinline: "1",
     origin: window.location.origin,
   });
+  if (start && start > 0) params.set("start", String(Math.floor(start)));
 
   return (
     <div

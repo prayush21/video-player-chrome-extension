@@ -415,24 +415,84 @@ describe("background.js resolvers", () => {
       expect(bg.toasts()[0]).toMatch(/My List button/);
     });
 
-    it("the toolbar icon opens the player home on a YouTube tab and never saves anything", () => {
-      // A YouTube <video> is a blob: the icon can't hand to the player, so the
-      // page's video is not found and the player opens on its own.
-      bg.setScriptResult([{ result: null }]);
+    it("the toolbar icon on a YouTube video opens that video in the player, from the same second, and never saves it", async () => {
+      bg.setScriptResult([{ result: { currentTime: 83.7, title: "A talk" } }]);
+      bg.listeners["action.onClicked"][0]({ id: 3, url: `https://www.youtube.com/watch?v=${YT}&list=PL1` });
+      await new Promise((r) => setTimeout(r, 10));
+      const read = bg.scriptCalls.find((c) => c.func?.name === "pauseYouTubeAndReadPlayback");
+      expect(read.target).toEqual({ tabId: 3 });
+      expect(bg.tabsCreated).toHaveLength(1);
+      const params = new URL(bg.tabsCreated[0].url).searchParams;
+      expect(params.get("yt")).toBe(YT);
+      expect(params.get("t")).toBe("83");
+      expect(params.get("title")).toBe("A talk");
+      expect(params.get("mode")).toBe("netflix");
+      expect(bg.store.watchlist).toBeUndefined();
+    });
+
+    it("the toolbar icon on a YouTube Short opens it in the player too", async () => {
+      bg.setScriptResult([{ result: { currentTime: 0, title: null } }]);
+      bg.listeners["action.onClicked"][0]({ id: 3, url: `https://www.youtube.com/shorts/${YT}` });
+      await new Promise((r) => setTimeout(r, 10));
+      const params = new URL(bg.tabsCreated[0].url).searchParams;
+      expect(params.get("yt")).toBe(YT);
+      expect(params.get("t")).toBeNull();
+    });
+
+    it("the toolbar icon still opens the YouTube video when the page refuses scripting", async () => {
+      bg.setScriptResult(new Error("Cannot access contents of the page"));
       bg.listeners["action.onClicked"][0]({ id: 3, url: `https://www.youtube.com/watch?v=${YT}` });
+      await new Promise((r) => setTimeout(r, 10));
+      expect(bg.tabsCreated).toHaveLength(1);
+      expect(new URL(bg.tabsCreated[0].url).searchParams.get("yt")).toBe(YT);
+    });
+
+    it("the toolbar icon opens the player home on YouTube pages that aren't a video", () => {
+      bg.setScriptResult([{ result: null }]);
+      bg.listeners["action.onClicked"][0]({ id: 3, url: "https://www.youtube.com/" });
       const finds = bg.scriptCalls.filter((c) => c.func?.name === "findFirstVideoSource");
       expect(finds).toHaveLength(1);
-      expect(finds[0].target.tabId).toBe(3);
+      expect(bg.tabsCreated).toHaveLength(1);
+      expect(new URL(bg.tabsCreated[0].url).searchParams.get("yt")).toBeNull();
       expect(bg.store.watchlist).toBeUndefined();
     });
 
     it("the toolbar icon pauses the tab's playing video, in every frame, before the player opens", () => {
-      bg.listeners["action.onClicked"][0]({ id: 3, url: `https://www.youtube.com/watch?v=${YT}` });
+      bg.listeners["action.onClicked"][0]({ id: 3, url: "https://example.com/video-page" });
       const pause = bg.scriptCalls.find((c) => c.func?.name === "pausePlayingVideos");
       expect(pause).toBeDefined();
       expect(pause.target).toEqual({ tabId: 3, allFrames: true });
       // Pausing is first, so the page is quiet by the time the player appears.
       expect(bg.scriptCalls[0].func.name).toBe("pausePlayingVideos");
+    });
+
+    it("on YouTube, the page's player is paused and its position read before anything else", () => {
+      bg.listeners["action.onClicked"][0]({ id: 3, url: `https://www.youtube.com/watch?v=${YT}` });
+      expect(bg.scriptCalls[0].func.name).toBe("pauseYouTubeAndReadPlayback");
+      const all = bg.scriptCalls.find((c) => c.func?.name === "pausePlayingVideos");
+      expect(all.target).toEqual({ tabId: 3, allFrames: true });
+    });
+
+    it("reading YouTube playback pauses the video, cleans the title and ignores ads", () => {
+      const run = (adShowing: boolean) => {
+        const calls: string[] = [];
+        const video = { paused: false, ended: false, currentTime: 42.5, pause: () => calls.push("paused") };
+        const player = { classList: { contains: () => adShowing }, querySelector: () => video };
+        const doc = {
+          title: "(3) A talk - YouTube",
+          querySelector: (sel: string) => (sel === "#movie_player" ? player : null),
+          querySelectorAll: () => [video],
+        };
+        const result = vm.runInNewContext(
+          `(${bg.context.pauseYouTubeAndReadPlayback.toString()})()`,
+          { document: doc, location: { pathname: "/watch" } },
+        );
+        return { result, calls };
+      };
+      const normal = run(false);
+      expect(normal.calls).toEqual(["paused"]);
+      expect(normal.result).toEqual({ currentTime: 42.5, title: "A talk" });
+      expect(run(true).result.currentTime).toBe(0);
     });
 
     it("still opens the player when the page refuses scripting", async () => {

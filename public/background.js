@@ -86,6 +86,18 @@ const openPlayerTab = (src, mode, fallbackUrl = "") => {
   chrome.tabs.create({ url: playerUrl.href });
 };
 
+// Opens the player straight into a YouTube video (?yt=), resuming where the
+// page left off. Nothing is saved: My List stays the user's own choice.
+const openYouTubeInPlayer = (videoId, playback) => {
+  const playerUrl = new URL(chrome.runtime.getURL("index.html"));
+  playerUrl.searchParams.set("mode", "netflix");
+  playerUrl.searchParams.set("yt", videoId);
+  const start = playback && Math.floor(playback.currentTime || 0);
+  if (start > 0) playerUrl.searchParams.set("t", String(start));
+  if (playback && playback.title) playerUrl.searchParams.set("title", playback.title);
+  chrome.tabs.create({ url: playerUrl.href });
+};
+
 // Injected into the page: stops whatever video is playing there. Pausing, not
 // closing or muting, so the page is exactly as the user left it.
 function pausePlayingVideos() {
@@ -94,8 +106,49 @@ function pausePlayingVideos() {
   }
 }
 
+// Injected into a YouTube tab: pauses its player and reads where it was, so
+// the extension's player can pick up from the same second. Self-contained
+// (executeScript serializes it). During an ad the <video> holds the ad, so the
+// position is unknown and the player starts from the beginning.
+function pauseYouTubeAndReadPlayback() {
+  const shorts = location.pathname.startsWith("/shorts/");
+  const player = document.querySelector(shorts ? "#shorts-player" : "#movie_player");
+  const video = player && player.querySelector("video");
+  for (const v of document.querySelectorAll("video")) {
+    if (!v.paused && !v.ended) v.pause();
+  }
+  const adShowing = Boolean(player && player.classList.contains("ad-showing"));
+  const title = (document.title || "")
+    .replace(/^\(\d+\)\s*/, "")
+    .replace(/\s*-\s*YouTube$/, "")
+    .trim();
+  return {
+    currentTime:
+      video && !adShowing && Number.isFinite(video.currentTime) ? video.currentTime : 0,
+    title: title || null,
+  };
+}
+
 // Handle clicks on the extension icon
 function handleIconClick(tab) {
+  // On a YouTube video page, play that video: pause it there and continue
+  // from the same second in the player.
+  const youtubeId = youtubeIdFromUrl((tab && tab.url) || "");
+  if (youtubeId) {
+    chrome.scripting
+      .executeScript({ target: { tabId: tab.id }, func: pauseYouTubeAndReadPlayback })
+      .then(
+        (results) => results && results[0] && results[0].result,
+        () => null,
+      )
+      .then((playback) => openYouTubeInPlayer(youtubeId, playback));
+    // Embedded players in other frames (rare on youtube.com) are paused too.
+    chrome.scripting
+      .executeScript({ target: { tabId: tab.id, allFrames: true }, func: pausePlayingVideos })
+      .catch(() => {});
+    return;
+  }
+
   // The player is about to open, so the page's own video must not keep playing
   // underneath it. The click grants access to this tab (activeTab). Restricted
   // pages refuse, and then there is nothing of ours to pause anyway.
