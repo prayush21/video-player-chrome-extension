@@ -107,7 +107,7 @@
   transform: translate(-50%, 0);
 }
 
-/* "Save to My List" in YouTube's three-dot menu. It normally wears YouTube's
+/* "Add to My List" in YouTube's three-dot menu. It normally wears YouTube's
    own classes (content/youtube.js); these rules only apply when it couldn't
    borrow them, using YouTube's theme variables so light and dark both work. */
 .nlvp-yt-menu-item .nlvp-yt-menu-wrap,

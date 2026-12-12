@@ -70,7 +70,7 @@
     btn.replaceChildren(icon(saved ? "saved" : "add"), label);
     btn.classList.toggle("is-saved", saved);
     btn.setAttribute("aria-pressed", String(saved));
-    btn.title = saved ? "Remove from My List" : "Save to My List";
+    btn.title = saved ? "Remove from My List" : "Add to My List";
   };
 
   let toastTimer = null;

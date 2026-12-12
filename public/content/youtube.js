@@ -23,7 +23,7 @@
   };
 
   // -------------------------------------------------------------------------
-  // "Save to My List" in the three-dot menu of video tiles (home, search,
+  // "Add to My List" in the three-dot menu of video tiles (home, search,
   // subscriptions, the watch page's sidebar), next to "Save to Watch later".
   // YouTube renders one shared popup for every tile, so the tile is remembered
   // when its menu button is clicked and the item is added when the popup shows.
@@ -106,7 +106,7 @@
     const classOf = (sel, fallback) =>
       (reference && reference.querySelector(sel)?.className) || fallback;
     const saved = window.NLVP.isSaved(`yt:${video.id}`);
-    const label = saved ? "Remove from My List" : "Save to My List";
+    const label = saved ? "Remove from My List" : "Add to My List";
 
     const host = document.createElement("div");
     host.className = MENU_ITEM_CLASS;

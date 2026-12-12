@@ -27,7 +27,7 @@ test.describe("x.com content script", () => {
     await expect(btn).toHaveCount(1);
     await expect(btn).toHaveText("My List");
     await expect(btn).toHaveAttribute("aria-pressed", "false");
-    await expect(btn).toHaveAttribute("title", "Save to My List");
+    await expect(btn).toHaveAttribute("title", "Add to My List");
     // Ids: the post's own permalink first, then the quoted post.
     await expect(btn).toHaveAttribute("data-ids", `${X_POST_ID},${X_QUOTED_ID}`);
     // content.css was injected too.
